@@ -7,11 +7,12 @@ import android.view.View
 import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
-import android.widget.Button
 import android.widget.FrameLayout
+import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import org.json.JSONObject
@@ -24,13 +25,15 @@ class MainActivity : AppCompatActivity(), BridgeListener {
     private lateinit var statusText: TextView
     private lateinit var adsCounterText: TextView
     private lateinit var progressBar: ProgressBar
-    private lateinit var btnBack: Button
-    private lateinit var btnReload: Button
-    private lateinit var btnPlayPause: Button
-    private lateinit var btnMute: Button
-    private lateinit var btnScan: Button
+    private lateinit var btnBack: ImageButton
+    private lateinit var btnReload: ImageButton
+    private lateinit var btnPlayPause: ImageButton
+    private lateinit var btnMute: ImageButton
+    private lateinit var btnDownload: ImageButton
+    private lateinit var btnScan: ImageButton
 
     private lateinit var assetLoader: BridgeAssetLoader
+    private lateinit var downloader: MediaDownloadManager
     private var customView: View? = null
     private var customViewCallback: WebChromeClient.CustomViewCallback? = null
     private var isPaused: Boolean = true
@@ -43,6 +46,7 @@ class MainActivity : AppCompatActivity(), BridgeListener {
         setContentView(R.layout.activity_main)
 
         assetLoader = BridgeAssetLoader(applicationContext)
+        downloader = MediaDownloadManager(applicationContext)
         bindViews()
         setupWebView()
         setupControls()
@@ -62,6 +66,7 @@ class MainActivity : AppCompatActivity(), BridgeListener {
         btnReload = findViewById(R.id.btn_reload)
         btnPlayPause = findViewById(R.id.btn_play_pause)
         btnMute = findViewById(R.id.btn_mute)
+        btnDownload = findViewById(R.id.btn_download)
         btnScan = findViewById(R.id.btn_scan)
     }
 
@@ -106,9 +111,13 @@ class MainActivity : AppCompatActivity(), BridgeListener {
             val nextMuted = !isMuted
             sendCommand("setMuted", JSONObject().put("muted", nextMuted))
         }
+        btnDownload.setOnClickListener {
+            sendCommand("getMediaInfo")
+            statusText.text = "Inspecting media stream..."
+        }
         btnScan.setOnClickListener {
             sendCommand("scan")
-            statusText.text = "Manual DOM scan sent"
+            statusText.text = "DOM scan triggered"
         }
     }
 
@@ -169,7 +178,7 @@ class MainActivity : AppCompatActivity(), BridgeListener {
     }
 
     override fun onAdEvent(event: AdEvent) {
-        statusText.text = "Ad hook: ${event.type}"
+        statusText.text = "Ad: ${event.type}"
         if (event.totalSkipped >= 0) {
             skippedAdsTotal = event.totalSkipped
             updateAdsCounter()
@@ -177,8 +186,23 @@ class MainActivity : AppCompatActivity(), BridgeListener {
     }
 
     override fun onVideoEvent(event: VideoEvent) {
-        statusText.text = "Video hook: ${event.type}"
+        statusText.text = "Video: ${event.type}"
         updatePlaybackUi(event.video)
+    }
+
+    override fun onMediaInfo(mediaInfo: MediaInfo) {
+        when (val result = downloader.enqueueDownload(mediaInfo)) {
+            is DownloadResult.Queued -> {
+                val msg = "${getString(R.string.download_started)}: ${result.fileName}"
+                statusText.text = msg
+                Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+            }
+            is DownloadResult.Rejected -> {
+                val msg = getString(R.string.download_unavailable)
+                statusText.text = msg
+                Toast.makeText(this, result.reason, Toast.LENGTH_SHORT).show()
+            }
+        }
     }
 
     override fun onLog(logJson: String) {
@@ -192,8 +216,9 @@ class MainActivity : AppCompatActivity(), BridgeListener {
     private fun updatePlaybackUi(video: VideoState) {
         isPaused = video.paused
         isMuted = video.muted
-        btnPlayPause.text = getString(if (isPaused) R.string.btn_play else R.string.btn_pause)
-        btnMute.text = getString(if (isMuted) R.string.btn_unmute else R.string.btn_mute)
+        btnPlayPause.setImageResource(if (isPaused) R.drawable.ic_play else R.drawable.ic_pause)
+        btnPlayPause.contentDescription = getString(if (isPaused) R.string.btn_play else R.string.btn_pause)
+        btnMute.alpha = if (isMuted) 0.45f else 1.0f
     }
 
     override fun onDestroy() {
