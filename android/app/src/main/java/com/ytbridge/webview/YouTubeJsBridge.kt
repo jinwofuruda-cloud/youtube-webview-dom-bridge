@@ -11,17 +11,20 @@ class YouTubeJsBridge(
 
     @JavascriptInterface
     fun onBridgeReady(stateJson: String) {
-        mainHandler.post { listener.onBridgeReady(stateJson) }
+        val state = BridgeState.fromJsonString(stateJson)
+        mainHandler.post { listener.onBridgeReady(state) }
     }
 
     @JavascriptInterface
     fun onAdEvent(eventJson: String) {
-        mainHandler.post { listener.onAdEvent(eventJson) }
+        val event = AdEvent.fromJsonString(eventJson)
+        mainHandler.post { listener.onAdEvent(event) }
     }
 
     @JavascriptInterface
     fun onVideoEvent(eventJson: String) {
-        mainHandler.post { listener.onVideoEvent(eventJson) }
+        val event = VideoEvent.fromJsonString(eventJson)
+        mainHandler.post { listener.onVideoEvent(event) }
     }
 
     @JavascriptInterface
