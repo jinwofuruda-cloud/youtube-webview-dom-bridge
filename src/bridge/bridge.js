@@ -61,6 +61,33 @@ class YouTubeDOMBridge {
     return false;
   }
 
+  _extractVideoId(url) {
+    if (!url) return '';
+    const vMatch = /[?&]v=([a-zA-Z0-9_-]{6,20})/.exec(url);
+    if (vMatch) return vMatch[1];
+    const shortsMatch = /\/shorts\/([a-zA-Z0-9_-]{6,20})/.exec(url);
+    if (shortsMatch) return shortsMatch[1];
+    const youtuMatch = /youtu\.be\/([a-zA-Z0-9_-]{6,20})/.exec(url);
+    if (youtuMatch) return youtuMatch[1];
+    return '';
+  }
+
+  getMediaInfo() {
+    const url = this.win && this.win.location ? String(this.win.location.href || '') : '';
+    const title = this.doc && this.doc.title ? String(this.doc.title).replace(/\s*-\s*YouTube$/i, '').trim() : 'youtube_video';
+    const videoState = this.videoHooks.getState();
+    const src = videoState.src || '';
+    const isDirectHttp = /^https:\/\//i.test(src) && !/^blob:/i.test(src);
+    return {
+      videoId: this._extractVideoId(url),
+      title: title || 'youtube_video',
+      pageUrl: url,
+      mediaUrl: src,
+      duration: videoState.duration,
+      downloadable: isDirectHttp
+    };
+  }
+
   init() {
     if (this.initialized) {
       return this.getState();
@@ -103,6 +130,11 @@ class YouTubeDOMBridge {
     }
     if (parsed.command === 'getState') {
       return { ok: true, state: this.getState() };
+    }
+    if (parsed.command === 'getMediaInfo') {
+      const info = this.getMediaInfo();
+      this._postToNative('onMediaInfo', info);
+      return { ok: true, media: info };
     }
     if (parsed.command === 'scan') {
       return { ok: true, scan: this.scan({ reason: 'native_command' }) };
