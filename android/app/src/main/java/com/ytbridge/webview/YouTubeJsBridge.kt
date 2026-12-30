@@ -28,6 +28,12 @@ class YouTubeJsBridge(
     }
 
     @JavascriptInterface
+    fun onMediaInfo(mediaJson: String) {
+        val info = MediaInfo.fromJsonString(mediaJson)
+        mainHandler.post { listener.onMediaInfo(info) }
+    }
+
+    @JavascriptInterface
     fun onLog(logJson: String) {
         mainHandler.post { listener.onLog(logJson) }
     }
