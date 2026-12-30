@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>YouTube WebView DOM Bridge Harness</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 16px; background: #0f172a; color: #e2e8f0; }
+    .card { background: #1e293b; border-radius: 10px; padding: 14px; margin-bottom: 12px; }
+    button { background: #2563eb; color: #fff; border: 0; border-radius: 6px; padding: 8px 12px; margin: 4px 4px 4px 0; cursor: pointer; }
+    button.warn { background: #dc2626; }
+    pre { background: #020617; padding: 10px; border-radius: 6px; max-height: 220px; overflow: auto; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>YouTube WebView DOM Bridge Harness</h2>
+    <div id="movie_player" class="html5-video-player">
+      <video class="html5-main-video" width="320" height="180" controls></video>
+      <div id="ad-slot"></div>
+    </div>
+    <div style="margin-top:8px;">
+      <button id="btn-sim-ad" class="warn">Simulate Ad + Skip Button</button>
+      <button id="btn-sim-banner">Simulate Banner Ad</button>
+      <button id="btn-clear-ad">End Ad</button>
+      <button id="btn-state">Get Bridge State</button>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Native AndroidBridge Log</h3>
+    <pre id="log"></pre>
+  </div>
+  <script>
+    const logEl = document.getElementById('log');
+    function appendLog(channel, json) {
+      logEl.textContent += '[' + channel + '] ' + json + '\n';
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+    window.AndroidBridge = {
+      onBridgeReady: (j) => appendLog('READY', j),
+      onAdEvent: (j) => appendLog('AD', j),
+      onVideoEvent: (j) => appendLog('VIDEO', j),
+      onLog: (j) => appendLog('LOG', j)
+    };
+    document.getElementById('btn-sim-ad').onclick = () => {
+      const player = document.getElementById('movie_player');
+      player.classList.add('ad-showing');
+      const slot = document.getElementById('ad-slot');
+      slot.innerHTML = '<div class="ytp-ad-player-overlay"><button class="ytp-skip-ad-button">Skip Ad</button></div>';
+    };
+    document.getElementById('btn-sim-banner').onclick = () => {
+      const b = document.createElement('div');
+      b.className = 'ytp-ad-overlay-container';
+      b.textContent = 'Simulated Banner Ad';
+      document.getElementById('ad-slot').appendChild(b);
+    };
+    document.getElementById('btn-clear-ad').onclick = () => {
+      document.getElementById('movie_player').classList.remove('ad-showing');
+      document.getElementById('ad-slot').innerHTML = '';
+    };
+    document.getElementById('btn-state').onclick = () => {
+      if (window.__YT_BRIDGE__) appendLog('STATE', JSON.stringify(window.__YT_BRIDGE__.getState()));
+    };
+  </script>
+  <script src="../dist/bridge.bundle.js"></script>
+</body>
+</html>
