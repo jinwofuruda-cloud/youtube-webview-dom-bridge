@@ -11,7 +11,8 @@ function run() {
   // 1. Full bridge lifecycle: init, mutation trigger, native commands, destroy
   {
     const env = createMockEnvironment();
-    const video = new MockElement('VIDEO', { src: 'https://m.youtube.com/video', duration: 60 });
+    env.doc.title = 'Sample Video - YouTube';
+    const video = new MockElement('VIDEO', { src: 'https://cdn.example.com/sample.mp4', duration: 60 });
     const player = new MockElement('DIV', { id: 'movie_player', classes: [] });
     const skipBtn = new MockElement('BUTTON', { classes: ['ytp-skip-ad-button'] });
     env.doc._setSelector('video.html5-main-video, video', video);
@@ -37,6 +38,13 @@ function run() {
     assert.strictEqual(seekRes.state.currentTime, 20);
     assert.strictEqual(bridge.handleNativeCommand('{bad-json').error, 'INVALID_JSON');
     assert.strictEqual(bridge.handleNativeCommand({}).error, 'MISSING_COMMAND');
+
+    // Media info extraction for Android downloader
+    const mediaRes = bridge.handleNativeCommand({ command: 'getMediaInfo' });
+    assert.strictEqual(mediaRes.ok, true);
+    assert.strictEqual(mediaRes.media.videoId, 'dQw4w9WgXcQ');
+    assert.strictEqual(mediaRes.media.title, 'Sample Video');
+    assert.strictEqual(mediaRes.media.downloadable, true);
 
     // SPA navigation event triggers scan
     env.win.dispatchEvent('yt-navigate-finish');
