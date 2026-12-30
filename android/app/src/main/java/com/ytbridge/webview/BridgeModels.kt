@@ -105,9 +105,33 @@ data class VideoEvent(
     }
 }
 
+data class MediaInfo(
+    val videoId: String = "",
+    val title: String = "youtube_video",
+    val pageUrl: String = "",
+    val mediaUrl: String = "",
+    val duration: Double = 0.0,
+    val downloadable: Boolean = false
+) {
+    companion object {
+        fun fromJsonString(json: String): MediaInfo {
+            val obj = runCatching { JSONObject(json) }.getOrNull() ?: return MediaInfo()
+            return MediaInfo(
+                videoId = obj.optString("videoId", ""),
+                title = obj.optString("title", "youtube_video"),
+                pageUrl = obj.optString("pageUrl", ""),
+                mediaUrl = obj.optString("mediaUrl", ""),
+                duration = obj.optDouble("duration", 0.0),
+                downloadable = obj.optBoolean("downloadable", false)
+            )
+        }
+    }
+}
+
 interface BridgeListener {
     fun onBridgeReady(state: BridgeState)
     fun onAdEvent(event: AdEvent)
     fun onVideoEvent(event: VideoEvent)
+    fun onMediaInfo(mediaInfo: MediaInfo)
     fun onLog(logJson: String)
 }
