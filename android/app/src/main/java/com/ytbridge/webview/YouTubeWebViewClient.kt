@@ -1,6 +1,8 @@
 package com.ytbridge.webview
 
 import android.net.Uri
+import android.util.Log
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -31,5 +33,20 @@ class YouTubeWebViewClient(
                 view.evaluateJavascript(script, null)
             }
         }
+    }
+
+    override fun onReceivedError(
+        view: WebView?,
+        request: WebResourceRequest?,
+        error: WebResourceError?
+    ) {
+        super.onReceivedError(view, request, error)
+        if (request?.isForMainFrame == true) {
+            Log.w(TAG, "Main frame error: ${error?.description}")
+        }
+    }
+
+    companion object {
+        private const val TAG = "YouTubeWebViewClient"
     }
 }
