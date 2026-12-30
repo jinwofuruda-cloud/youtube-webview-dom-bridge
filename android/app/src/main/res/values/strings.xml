@@ -1,14 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">YouTube WebView Bridge</string>
+    <string name="app_name">YouTube Bridge</string>
     <string name="status_initializing">Initializing bridge...</string>
     <string name="status_ready">Bridge Ready</string>
-    <string name="ads_count_format">Ads skipped: %1$d</string>
+    <string name="ads_count_format">%1$d skipped</string>
     <string name="btn_back">Back</string>
     <string name="btn_reload">Reload</string>
     <string name="btn_play">Play</string>
     <string name="btn_pause">Pause</string>
     <string name="btn_mute">Mute</string>
-    <string name="btn_unmute">Unmute</string>
+    <string name="btn_download">Download</string>
     <string name="btn_scan">Scan</string>
+    <string name="download_started">Download queued</string>
+    <string name="download_unavailable">Direct stream URL unavailable (blob/MSE)</string>
 </resources>
