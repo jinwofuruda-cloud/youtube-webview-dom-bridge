@@ -5,29 +5,37 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>YouTube WebView DOM Bridge Harness</title>
   <style>
-    body { font-family: system-ui, sans-serif; margin: 16px; background: #0f172a; color: #e2e8f0; }
-    .card { background: #1e293b; border-radius: 10px; padding: 14px; margin-bottom: 12px; }
-    button { background: #2563eb; color: #fff; border: 0; border-radius: 6px; padding: 8px 12px; margin: 4px 4px 4px 0; cursor: pointer; }
-    button.warn { background: #dc2626; }
-    pre { background: #020617; padding: 10px; border-radius: 6px; max-height: 220px; overflow: auto; font-size: 12px; }
+    :root { --bg: #0a0a0b; --surface: #141416; --elevated: #1c1c20; --border: #2a2a2f; --text: #f5f5f7; --muted: #a1a1aa; }
+    * { box-sizing: border-box; }
+    body { font-family: Inter, 'Segoe UI', Poppins, system-ui, sans-serif; margin: 16px; background: var(--bg); color: var(--text); }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 12px; }
+    .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .pill { background: var(--elevated); border: 1px solid var(--border); border-radius: 999px; padding: 4px 12px; font-size: 12px; color: var(--muted); }
+    button { background: var(--elevated); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 8px 14px; margin: 4px 6px 4px 0; cursor: pointer; font-weight: 500; }
+    button.primary { background: var(--text); color: var(--bg); border-color: var(--text); }
+    pre { background: #070708; border: 1px solid var(--border); padding: 12px; border-radius: 12px; max-height: 220px; overflow: auto; font-size: 12px; color: #d4d4d8; }
   </style>
 </head>
 <body>
   <div class="card">
-    <h2>YouTube WebView DOM Bridge Harness</h2>
+    <div class="header">
+      <h2 style="margin:0;font-size:16px;">YouTube Bridge Harness</h2>
+      <span class="pill" id="status-pill">Dark Monochrome</span>
+    </div>
     <div id="movie_player" class="html5-video-player">
       <video class="html5-main-video" width="320" height="180" controls></video>
       <div id="ad-slot"></div>
     </div>
-    <div style="margin-top:8px;">
-      <button id="btn-sim-ad" class="warn">Simulate Ad + Skip Button</button>
-      <button id="btn-sim-banner">Simulate Banner Ad</button>
+    <div style="margin-top:10px;">
+      <button id="btn-sim-ad" class="primary">Simulate Ad + Skip</button>
+      <button id="btn-sim-banner">Banner Ad</button>
+      <button id="btn-media">Get Media Info</button>
       <button id="btn-clear-ad">End Ad</button>
-      <button id="btn-state">Get Bridge State</button>
+      <button id="btn-state">Bridge State</button>
     </div>
   </div>
   <div class="card">
-    <h3>Native AndroidBridge Log</h3>
+    <h3 style="margin:0 0 8px 0;font-size:13px;color:var(--muted);">Native AndroidBridge Log</h3>
     <pre id="log"></pre>
   </div>
   <script>
@@ -40,19 +48,21 @@
       onBridgeReady: (j) => appendLog('READY', j),
       onAdEvent: (j) => appendLog('AD', j),
       onVideoEvent: (j) => appendLog('VIDEO', j),
+      onMediaInfo: (j) => appendLog('MEDIA', j),
       onLog: (j) => appendLog('LOG', j)
     };
     document.getElementById('btn-sim-ad').onclick = () => {
-      const player = document.getElementById('movie_player');
-      player.classList.add('ad-showing');
-      const slot = document.getElementById('ad-slot');
-      slot.innerHTML = '<div class="ytp-ad-player-overlay"><button class="ytp-skip-ad-button">Skip Ad</button></div>';
+      document.getElementById('movie_player').classList.add('ad-showing');
+      document.getElementById('ad-slot').innerHTML = '<div class="ytp-ad-player-overlay"><button class="ytp-skip-ad-button">Skip Ad</button></div>';
     };
     document.getElementById('btn-sim-banner').onclick = () => {
       const b = document.createElement('div');
       b.className = 'ytp-ad-overlay-container';
       b.textContent = 'Simulated Banner Ad';
       document.getElementById('ad-slot').appendChild(b);
+    };
+    document.getElementById('btn-media').onclick = () => {
+      if (window.__YT_BRIDGE__) window.__YT_BRIDGE__.handleNativeCommand({ command: 'getMediaInfo' });
     };
     document.getElementById('btn-clear-ad').onclick = () => {
       document.getElementById('movie_player').classList.remove('ad-showing');
